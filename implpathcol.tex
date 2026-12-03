@@ -180,8 +180,8 @@ A graph is
 \defterm{planar} if it may be drawn in the plane without edge
 crossings, and such a drawing is called an \defterm{embedding}.
 A \defterm{plane graph} is a planar graph with a fixed embedding.
-Subgraphs of a plane graph will themselves be plane graphs with
-the inherited embedding.
+All subgraphs of plane graphs will themselves be plane graphs with
+inherited embeddings.
 
 A \defterm{path coloring}
 is a (vertex) coloring where each color class induces a disjoint union of
@@ -306,10 +306,12 @@ to take an arbitrary planar graph with $n$ vertices as its input
 with no change to the overall $\mathcal{O}(n)$ time complexity.
 
 We will represent the input plane graph $G$ via \textit{adjacency lists}:
-a list, for each vertex $v$, of the neighbors of $v$. Each
-list will be ordered according to
-the counter-clockwise rotation scheme induced by $G$'s embedding.
+a list, for each vertex $v$, of the neighbors of $v$.
 A vertex will be represented by an integer $0\dots n-1$.
+Each list will be ordered according to
+the counter-clockwise rotation scheme induced by $G$'s embedding;
+though in practice each adjacency list will have a first and last neighbor,
+we'll often consider lists to be circular.
 In algorithms, $N(v)$ will refer to $v$'s adjacency list.
 
 Let $v\in G$ and $u\in N(v)$. Define $\nxt_v(u)\in N(v)$ to be
@@ -323,9 +325,9 @@ Define $\nxt(\adj{v}{u})=\adj{v}{(\nxt_v(u))}$ to be the next
 entry in the list $N(v)$.
 
 The $\mathcal{O}(n)$ time complexity of the algorithm
-in Section~\ref{S:path_choose} depends on our ability
-to compute a \defterm{back reference}
-$\bck(\adj{v}{u})=\adj{u}{v}$ in $\mathcal{O}(1)$ time.
+in Section~\ref{S:path_choose} will depend on our ability
+to compute a \defterm{back reference},
+$\bck(\adj{v}{u})=\adj{u}{v}$, in $\mathcal{O}(1)$ time.
 An \defterm{augmented adjacency list}
 stores a pair $(u,\adj{u}{v})$ for each neighbor $u$ of $v$.
 Given an adjacency list representation, an augmented
@@ -336,8 +338,8 @@ Algorithm~\ref{A:augment}.
 
 \textbf{Input.} An adjacency list representation $N$ of a graph $G$.
 
-\textbf{Output.} An augmented adjacency list representation $N^*$ of
-$G$ with the same rotation scheme as $N$.
+\textbf{Output.} An augmented adjacency list representation $N^*$
+with the same list orders.
 
 \textbf{Step~1.} For each $v\in G$, construct an
 augmented adjacency list $N^*(v)$
@@ -345,33 +347,33 @@ with the same ordering as $N(v)$, leaving the
 $\adj{u}{v}$ portion of each entry $(u,\adj{u}{v})$ in $N^*(v)$
 uninitialized.
 
-\textbf{Step~2.} For each vertex $v$, construct a list $\text{Wrk}(v)$
-of vertex-reference pairs with capacity $\text{deg}(v)$. For each $v$ from
+\textbf{Step~2.} For each $v\in G$, construct a second list
+of vertex-reference pairs $W(v)$ with capacity $\text{deg}(v)$. For each $v$ from
 $0$ to $n-1$, iterate through
 $N^*(v)$. For each neighbor $u$ in $N^*(v)$, append the pair
-$(v,\adj{v}{u})$ to $\text{Wrk}(u)$,
+$(v,\adj{v}{u})$ to $W(u)$,
 where $\adj{v}{u}$ is a reference to $u$'s entry $N^*(v)$.
 
 \textbf{Step~3.} For each $v$ from $n-1$ to $0$, iterate through
-$\text{Wrk}(v)$. Upon reaching a pair $(u,\adj{u}{v})$ in
-$\text{Wrk}(v)$, the
-last element of $\text{Wrk}(u)$ will be $(v,\adj{v}{u})$;
-see below. Lookup the entry $\adj{v}{u}$ in $N^*(v)$ and
+$W(v)$. Upon reaching a pair $(u,\adj{u}{v})$ in
+$W(v)$, the
+last element of $W(u)$ will be $(v,\adj{v}{u})$;
+see below. Look up the entry $\adj{v}{u}$ in $N^*(v)$ and
 initialize the back reference $\adj{u}{v}$, and vice versa.
-Pop $(v,\adj{v}{u})$ from $\text{Wrk}(u)$.
+Pop $(v,\adj{v}{u})$ from $W(u)$.
 \end{algorithm}
 
-After completing Step~2 in Algorithm~\ref{A:augment} each list
-$\text{Wrk}(v)$ will contain
+After completing Step~2 in Algorithm~\ref{A:augment}, each list
+$W(v)$ will contain entries
 $(u,\adj{u}{v})$ for each neighbor $u$ of $v$, sorted in increasing
 order by $u$.
 Suppose that $v$ is the current vertex at a given iteration of
 the loop in Step~3. For each edge $uw\in E(G)$ such that
 $u<w$ and $v<w$, prior iterations of the loop will have initialized the
 back references for $(w, \adj{w}{u})$ in $N^*(u)$ and $(u, \adj{u}{w})$ in
-$N^*(w)$, and removed $(w,\adj{w}{u})$ from $\text{Wrk}(u)$. Therefore, for
+$N^*(w)$, and removed $(w,\adj{w}{u})$ from $W(u)$. Therefore, for
 each $(u,\adj{u}{v})$ in
-$\text{Wrk}(v)$, the list $\text{Wrk}(u)$ will only contain entries
+$W(v)$, the list $W(u)$ will only contain entries
 $(w,\adj{w}{u})$ where $w\le v$.
 
 \section{Path Coloring}\label{S:path_color}
@@ -1607,9 +1609,9 @@ that $L(v)$ does not contain the color in $L(z)$.
 
 Let $B$ be a length $n$ array such that $B(v)=\adj{v}{b}$ for each $v\in C$, where
 $b$ is the vertex immediately counter clockwise
-from $v$ around $C$; if $C$ is a length $1$ path, then $b$
-is the other vertex of $C$. Given any $v\in C$ (e.g. $z$),
-$B$ represents $C$ as a plane subgraph in $G$.
+from $v$ around $C$; if $C$ is a path, then $b$
+is the other vertex of $C$. Along with any $v\in C$ (e.g. $z$),
+$B$ represents $C$ as a subgraph embedded in $G$.
 
 Let $S$ be a length $n$ integer array such
 that, for each $v\in\graphintc(C)$, $S(v)\ne 0$ if and only if $v\in C$, and
@@ -1627,8 +1629,8 @@ We require that $\ell < 2(m-m_C+1) + 2$.
 Let $M$
 be a length $2m+2$ integer array such that if $v\in C$,
 then $M(S(v))=S(y)$ if and only if $v\in C[z,y]$. Moreover,
-if $x\ne z$, then assume that $M(S(x))=S(x)$. The
-motivation for using an additional array $M$ alongside $S$
+if $x\ne z$, then $M(S(x))=S(x)$. The
+motivation for using this additional array $M$ alongside $S$
 is described below in Case~3.2.3.2.
 
 The concrete input will be $G$, $L$,
@@ -1650,17 +1652,15 @@ will closely follow the proof of Lemma~\ref{L:hartman3}.
 is a length $1$ path. If $u_1\ne x$ and $u_1\ne y$, remove the
 color in $L(z)$ from $L(u_1)$, if it exists, then remove further colors
 until one color remains. Note that
-$m_C=1$ and $\text{max}(S)=\ell + 2(m_C-1)$ by definition.
+$m_C=1$, so $\text{max}(S)=\ell + 2(m_C-1)$ by definition.
 
 \textbf{Recursive case.} Suppose that $\adj{u_1}{z}\ne B(u_1)$.
-Let $\adj{z}{u_2}:=\nxt(\adj{z}{u_1})$. It follows from the
-definition of $\ell$
-that $\text{max}(S)\le\ell+2(m_C-1)$ after Cases~1, 2,
-and 3.1, so we'll only argue for the bound
-after Case~3.2.
-It may be useful to look back at
-Figures~\ref{F:hartman_1}, \ref{F:hartman_3_2}, and
+Let $\adj{z}{u_2}:=\nxt(\adj{z}{u_1})$. There are three cases to consider,
+refer back to Figures~\ref{F:hartman_1}, \ref{F:hartman_3_2}, and
 \ref{F:hartman_3_2_3}.
+In each case besides Case~3.2, it will follow immediately from the
+definition of $\ell$
+that $\text{max}(S)\le\ell+2(m_C-1)$ afterwards.
 
 \textbf{Case~1.} Suppose that $u_1=y$. Then $z=x$, since $z\in C[x,y]$.
 Set $S(x)\leftarrow \text{max}(S)+1$ and
@@ -2080,8 +2080,8 @@ $y$};
                 \draw (v4) edge [dotted] (v6);
         \end{pgfonlayer}
 \end{tikzpicture}
-\caption{An Algorithm~\ref{A:hartman_impl} example:
-labels show $S(v),L(v)$ and edge
+\caption{An Algorithm~\ref{A:hartman_impl} example.
+Labels show $S(v),L(v)$ and edge
 arrows show $B(v)$.}
 \label{F:hartman_impl}
 \end{center}
@@ -2520,8 +2520,8 @@ For $i$ from $4\ldots 7$, a uniform random sample of $100$
 plane triangulations of order $10^i$ was
 generated using the method of
 Poulalhon and Schaeffer~\cite{Pou2006}. 
-Each algorithm, as well as an $\mathcal{O}(n)$ breadth-first
-search (BFS), was run on each graph in the sample set;
+Each algorithm, as well as a baseline breadth-first
+search (BFS), was run on each sample graph;
 see Figure~\ref{F:plot}.
 
 In Algorithm~\ref{A:poh_linear} and Algorithm~\ref{A:hartman_impl}, it
@@ -2545,7 +2545,7 @@ If a local copy of
 $S(v)$ and $B(v)$ for each $v\in\{x, y,z\}$ is stored alongside
 each frame, then the recursive calls in
 Case~3.2.1 with $u_2=x$, Case~3.2.2,
-Case~3.2.3.1, and Case~3.2.3.2 with $u_2=y$ become order independent.
+Case~3.2.3.1, and Case~3.2.3.2 with $u_2=y$, become order independent.
 However, in Case~3.2.1 with $u_2\ne x$, and Case~3.2.3.2 with $u_2\ne y$,
 the second call will always depend on the color of $u_2$ (the
 remaining color in $L(u_2)$)
